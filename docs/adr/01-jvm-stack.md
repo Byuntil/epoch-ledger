@@ -61,7 +61,7 @@
 |JVM 대상|클래스 파일 major 69(Java 25). Gradle 데몬도 25로 고정|
 |해석된 의존성|Spring Framework·Data JPA·Hibernate·Tomcat·HikariCP·pgJDBC·Jackson Kotlin·JUnit·Testcontainers 모두 1절과 일치|
 |패키징한 JAR|PostgreSQL에 연결해 Flyway 적용 후 기동. DB가 없으면 연결 거부로 종료 코드 1|
-|GitHub 보안 공지(12월 20일 조회)|Gradle 9.9.4는 12월 10일 공개된 critical·high 2건의 수정판. **Jackson databind 3.1.9는 medium 2건(CVE-2026-142546, CVE-2026-150521)의 영향 범위**이며 3.1.10에서 수정됐다. 둘 다 다형성 타입 처리 문제이고 현재 코드는 이를 쓰지 않는다. 버전 상향은 미결.|
+|GitHub 보안 공지(12월 20일 조회)|Gradle 9.9.4는 12월 10일 공개된 critical·high 2건의 수정판. **Jackson databind 3.1.9는 medium 2건(CVE-2026-142546, CVE-2026-150521)의 영향 범위**이며 3.1.10에서 수정됐다. 둘 다 다형성 타입 처리 문제이고 현재 코드는 이를 쓰지 않는다. 개별 강제 버전을 넣지 않고 Boot의 다음 패치를 기다리되, **M1-4에서 JSON API를 만들기 전에 관리 버전을 다시 확인한다.**|
 
 이번에 추가로 정한 값: **PostgreSQL 18.7**(`postgres:18.7-alpine`), **Flyway 12.11.0**(Boot BOM 관리), 기본 패키지 `io.github.byuntil.epoch`.
 
