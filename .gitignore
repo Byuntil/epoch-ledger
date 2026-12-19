@@ -1,0 +1,19 @@
+# 비공개 문서
+docs/private/
+
+# OS / IDE
+.DS_Store
+.idea/
+*.iml
+.vscode/
+
+# Gradle / Kotlin
+.gradle/
+.kotlin/
+build/
+out/
+
+# 로컬 환경 값
+.env
+.env.*
+!.env.example
