@@ -2,7 +2,7 @@
 
 [프로젝트 README](../../README.md) · [기술 결정](README.md) · 연구 R01~R10 · 실험
 
-**확인일 2026-12-19 · 구현 전**. Java/Spring 경험이 있고 Kotlin은 처음인 1인이 대상이다. 최신판을 각각 강제하지 않고 **Boot가 검증한 의존성 묶음, JDK 25, 보안 수정된 빌드 도구**를 우선한다. 아래는 문서·공식 배포 메타데이터로 선정한 계획값이다. 빌드 파일·Wrapper·잠금 파일은 없으며 실제 빌드 통과를 뜻하지 않는다.
+**확인일 2026-12-19 · S01 빌드 관문 통과 2026-12-20**. Java/Spring 경험이 있고 Kotlin은 처음인 1인이 대상이다. 최신판을 각각 강제하지 않고 **Boot가 검증한 의존성 묶음, JDK 25, 보안 수정된 빌드 도구**를 우선한다. 아래 표는 문서·공식 배포 메타데이터로 선정한 값이며, 실제 빌드 결과는 [4절](#4-s01-빌드-관문-결과--2026-12-20)에 있다. 잠금 파일은 아직 없다.
 
 ## 1. 시작 조합
 
@@ -48,3 +48,20 @@
 |P1-2 M8 · 모델 변경|JDK·실행기·실제 스레드 종류·클라이언트 및 DB 한도 기록. R06의 롤백과 E06의 미상 전송 회귀를 먼저 통과한다.|다른 모델은 실험 전용으로 격리하고 P를 유지한다.|
 
 버전을 바꿀 때에는 **변경 이유 → 원래 의존성 그래프 → 한 축만 변경 → 동일 회귀 결과**를 남긴다. 보안 업데이트가 필요하면 성능 실험보다 먼저 적용하고 기준점도 다시 측정한다. Kotlin 2.5.0의 학습은 관리 버전이 올라오거나 구체적인 수정이 필요할 때 별도 비교한다.
+
+## 4. S01 빌드 관문 결과 · 2026-12-20
+
+**판정: 통과. Fallback을 쓰지 않고 1절의 조합을 유지한다.** 환경은 macOS ARM64, Docker 29.7.2, Temurin 25.0.5.1+2다.
+
+|확인|결과|
+|---|---|
+|빈 `GRADLE_USER_HOME`에서 `clean build`|플러그인 해석·DSL 컴파일·테스트 3건·패키징 통과|
+|Gradle 9.9.4와 KGP 2.4.21|이 빌드에서 호환성·사용 중단 경고 없음. JetBrains의 완전 지원 범위(9.7.0까지) 밖이라는 사실은 그대로다.|
+|Wrapper|배포 ZIP과 `gradle-wrapper.jar`의 SHA-256이 공식 값과 일치. ZIP 체크섬은 `gradle-wrapper.properties`에 고정|
+|JVM 대상|클래스 파일 major 69(Java 25). Gradle 데몬도 25로 고정|
+|해석된 의존성|Spring Framework·Data JPA·Hibernate·Tomcat·HikariCP·pgJDBC·Jackson Kotlin·JUnit·Testcontainers 모두 1절과 일치|
+|패키징한 JAR|PostgreSQL에 연결해 Flyway 적용 후 기동. DB가 없으면 연결 거부로 종료 코드 1|
+
+이번에 추가로 정한 값: **PostgreSQL 18.7**(`postgres:18.7-alpine`), **Flyway 12.11.0**(Boot BOM 관리), 기본 패키지 `io.github.byuntil.epoch`.
+
+재현: JDK 25를 `JAVA_HOME`으로 지정하고 Docker를 켠 뒤 `./gradlew clean build`. 검사는 `StackGateTest`에 있다.
