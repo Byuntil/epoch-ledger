@@ -48,10 +48,10 @@ class SharedTransactionSpikeService(
 
     private fun failIfRequested(command: SpikeCommand, point: FailurePoint) {
         val failure = command.failure ?: return
-        if(failure.point != point) return
+        if (failure.point != point) return
 
         val seen = probe.rowCounts(command.stakeId)
-        when(failure.kind){
+        when (failure.kind) {
             FailureKind.RUNTIME -> throw InjectedRuntimeFailure(seen)
             FailureKind.CHECKED -> throw InjectedCheckedFailure(seen)
         }
