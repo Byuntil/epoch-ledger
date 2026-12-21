@@ -1,9 +1,7 @@
 package io.github.byuntil.epoch.spike
 
 import io.github.byuntil.epoch.PostgresTestConfiguration
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
@@ -15,10 +13,6 @@ import java.math.BigInteger
 import java.sql.DriverManager
 import java.util.concurrent.atomic.AtomicLong
 
-/**
- * R06 최소 검증. 테스트 자체의 롤백이 결과를 가리지 않도록 @Transactional을 붙이지 않고,
- * 결과는 커넥션 풀 밖에서 새로 연 연결로 확인한다.
- */
 @SpringBootTest
 @Import(PostgresTestConfiguration::class)
 class SharedTransactionTest @Autowired constructor(
