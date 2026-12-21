@@ -24,7 +24,7 @@ class SharedTransactionSpikeService(
     private val probe: TransactionProbe,
 ) {
 
-    @Transactional
+    @Transactional(rollbackFor = [Exception::class])
     fun place(command: SpikeCommand): TransactionTrace {
         val stakeId = command.stakeId
         val amount = command.amountWei
