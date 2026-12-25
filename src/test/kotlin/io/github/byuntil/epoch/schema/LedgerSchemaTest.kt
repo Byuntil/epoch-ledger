@@ -19,7 +19,6 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 
-/** M1-2 A8~A14: 계정·잔액·전표·위험예산 스키마가 잘못된 행을 DB에서 거절하는지 확인한다. */
 @SpringBootTest
 @Import(PostgresTestConfiguration::class)
 @Transactional
@@ -363,7 +362,6 @@ class LedgerSchemaTest @Autowired constructor(private val jdbc: JdbcClient) {
 
         val ACCOUNT_RULE_CONSTRAINTS = setOf("ck_account_normal_side", "ck_account_owner")
 
-        /** 스펙 D3의 13종 표. */
         val ACCOUNT_RULES = mapOf(
             "ASSET_WALLET" to AccountRule("DEBIT", Owner.HOUSE),
             "ASSET_IN_TRANSIT" to AccountRule("DEBIT", Owner.POOL),
@@ -380,7 +378,6 @@ class LedgerSchemaTest @Autowired constructor(private val jdbc: JdbcClient) {
             "REVENUE_FEE" to AccountRule("CREDIT", Owner.HOUSE),
         )
 
-        /** 분개 정답표의 업무 키 접두사를 대문자로 옮긴 목록. */
         val JOURNAL_KINDS = listOf(
             "GRANT", "CAPITAL", "HOLD", "UNHOLD", "RESERVE", "UNRESERVE", "SEND", "CREDIT", "REWARD", "LOSS",
             "QUARANTINE", "RECLASSIFY", "FEE", "EARN", "REV_EARN", "ADJ_EARN", "WITHDRAW", "RELEASE", "ADJ_RELEASE",

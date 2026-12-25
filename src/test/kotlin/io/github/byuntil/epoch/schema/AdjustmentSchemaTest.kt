@@ -12,7 +12,6 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 
-/** M1-2 A15~A17: 정정 스키마가 중복 정정과 잘못된 차액을 DB에서 거절하는지 확인한다. */
 @SpringBootTest
 @Import(PostgresTestConfiguration::class)
 @Transactional

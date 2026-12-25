@@ -8,7 +8,7 @@ import java.math.BigDecimal
 import java.sql.SQLException
 import java.util.UUID
 
-/** 금액은 문자열로 받아 DB에서 numeric으로 바꾼다. 소수나 초과 자릿수가 드라이버에서 바뀌지 않게 한다. */
+/** 소수나 초과 자릿수가 드라이버에서 바뀌지 않도록 금액을 문자열로 받아 DB에서 numeric으로 바꾼다. */
 class SchemaFixture(private val jdbc: JdbcClient) {
     fun member(subject: String = "test:${UUID.randomUUID()}"): Long =
         jdbc.sql("INSERT INTO member (subject, role, status) VALUES (:subject, 'USER', 'ACTIVE') RETURNING id")
@@ -117,12 +117,12 @@ class SchemaFixture(private val jdbc: JdbcClient) {
     fun amount(sql: String, id: Any): BigDecimal =
         jdbc.sql(sql).param("id", id).query(BigDecimal::class.java).single()
 
-    /** 거절 원인을 제약 이름으로 확인한다. 저장점은 한 테스트에서 거절을 여러 번 확인하려는 용도다. */
     fun assertRejected(constraint: String, description: String = constraint, insert: () -> Unit) {
         val failure = attempt { assertThrows(DataAccessException::class.java, { insert() }, description) }
         assertEquals(constraint, violatedConstraint(failure), description)
     }
 
+    /** PostgreSQL은 문장이 실패하면 트랜잭션을 중단하므로, 한 테스트에서 거절을 여러 번 확인하려면 저장점이 필요하다. */
     fun <T> attempt(action: () -> T): T {
         jdbc.sql("SAVEPOINT attempt").update()
         try {

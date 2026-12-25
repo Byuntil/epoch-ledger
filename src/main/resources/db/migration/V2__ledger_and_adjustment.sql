@@ -32,7 +32,7 @@ CREATE TABLE pool (
     created_at  timestamptz NOT NULL DEFAULT now(),
     updated_at  timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT pk_pool PRIMARY KEY (id),
-    -- account의 복합 외래키가 참조한다. 풀 계정과 풀의 네트워크가 같음을 DB가 보장한다.
+    -- account의 복합 외래키가 참조한다.
     CONSTRAINT uq_pool_id_network UNIQUE (id, network),
     CONSTRAINT ck_pool_network CHECK (network IN ('SIM', 'HOODI')),
     CONSTRAINT ck_pool_phase CHECK (phase IN (
@@ -58,7 +58,7 @@ CREATE TABLE account (
     created_at  timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT pk_account PRIMARY KEY (id),
     CONSTRAINT uq_account_owner UNIQUE (network, asset, kind, owner_key),
-    -- journal의 복합 외래키가 참조한다. 전표와 계정의 네트워크·자산이 같음을 DB가 보장한다.
+    -- journal의 복합 외래키가 참조한다.
     CONSTRAINT uq_account_id_network_asset UNIQUE (id, network, asset),
     CONSTRAINT fk_account_member FOREIGN KEY (member_id) REFERENCES member (id),
     CONSTRAINT fk_account_pool FOREIGN KEY (pool_id, network) REFERENCES pool (id, network),
@@ -76,7 +76,7 @@ CREATE TABLE account (
             ELSE 'CREDIT'
         END
     ),
-    -- CHECK는 결과가 NULL이면 통과한다. 소유자 누락을 막으려면 NULL 여부를 먼저 검사해야 한다.
+    -- CHECK는 결과가 NULL이면 통과하므로 소유자 누락을 따로 검사한다.
     CONSTRAINT ck_account_owner CHECK (
         CASE
             WHEN kind IN ('ASSET_WALLET', 'EXPENSE_LOSS', 'LIABILITY_QUARANTINE_HOUSE', 'EQUITY_CAPITAL', 'REVENUE_FEE')
@@ -105,7 +105,6 @@ CREATE TABLE balance (
     CONSTRAINT fk_balance_account FOREIGN KEY (account_id) REFERENCES account (id)
 ) WITH (fillfactor = 70);
 
--- 한 행이 차변과 대변을 함께 가지므로 한쪽만 저장될 수 없다.
 CREATE TABLE journal (
     id           bigint GENERATED ALWAYS AS IDENTITY,
     network      text        NOT NULL,
@@ -197,7 +196,7 @@ CREATE TABLE adjustment_item (
     CONSTRAINT fk_adjustment_item_reversal_journal FOREIGN KEY (reversal_journal_id) REFERENCES journal (id),
     CONSTRAINT fk_adjustment_item_new_journal FOREIGN KEY (new_journal_id) REFERENCES journal (id),
     CONSTRAINT ck_adjustment_item_delta_nonzero CHECK (delta_amount <> 0),
-    -- 한쪽이 NULL이면 비교 결과도 NULL이라 통과한다. 둘 다 있을 때만 서로 달라야 한다.
+    -- 한쪽이 NULL이면 비교 결과도 NULL이라 통과한다.
     CONSTRAINT ck_adjustment_item_distinct_journals CHECK (reversal_journal_id <> new_journal_id)
 );
 
