@@ -1,6 +1,8 @@
 package io.github.byuntil.epoch.common
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -44,6 +46,16 @@ class MoneyDeltaTest {
             assertThrows<IllegalArgumentException>("거절해야 하는 입력: '$text'") {
                 MoneyDelta.parse(Asset.ETH, text)
             }
+        }
+    }
+
+    @Test
+    fun `자릿수를 넘는 문자열은 변환하기 전에 거절한다`() {
+        // 생성자의 상한 검사도 같은 예외를 던지므로, 형식 검사의 메시지인지 길이로 구분한다.
+        listOf(over, "-$over", "-" + "9".repeat(10_000)).forEach { text ->
+            val message = assertThrows<IllegalArgumentException> { MoneyDelta.parse(Asset.ETH, text) }.message.orEmpty()
+            assertTrue(message.contains(text.length.toString()), "길이가 없는 메시지")
+            assertFalse(message.contains(text), "입력 전체가 담긴 메시지")
         }
     }
 }

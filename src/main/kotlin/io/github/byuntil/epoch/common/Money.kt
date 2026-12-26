@@ -41,7 +41,7 @@ data class Money(val asset: Asset, val amount: BigInteger) : Comparable<Money> {
         // 자릿수 제한은 아주 긴 입력을 변환하기 전에 거른다.
         private val FORMAT = Regex("[1-9][0-9]{0,37}|0")
         fun parse(asset: Asset, text: String): Money {
-            require(FORMAT.matches(text)) { "정해진 format이 아닙니다: $text" }
+            require(FORMAT.matches(text)) { "정해진 format이 아닙니다: ${text.length}" }
             return Money(asset, text.toBigInteger())
         }
     }

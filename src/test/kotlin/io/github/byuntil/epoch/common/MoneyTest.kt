@@ -1,6 +1,7 @@
 package io.github.byuntil.epoch.common
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -44,6 +45,12 @@ class MoneyTest {
         assertEquals(max, PositiveMoney(Asset.ETH, max).amount)
     }
 
+    @Test
+    fun `양수 잔액은 자산과 금액 그대로 전표 금액이 된다`() {
+        assertEquals(positiveEth("10"), eth("10").toPositive())
+        assertEquals(positiveKrw("10"), krw("10").toPositive())
+    }
+
     // 문자열
 
     @Test
@@ -64,6 +71,22 @@ class MoneyTest {
             assertThrows<IllegalArgumentException>("거절해야 하는 입력: '$text'") {
                 Money.parse(Asset.ETH, text)
             }
+        }
+    }
+
+    @Test
+    fun `문자열을 바꿀 때 지정한 자산을 유지한다`() {
+        assertEquals(eth("10"), Money.parse(Asset.ETH, "10"))
+        assertEquals(krw("10"), Money.parse(Asset.KRW, "10"))
+    }
+
+    @Test
+    fun `자릿수를 넘는 문자열은 변환하기 전에 거절한다`() {
+        // 생성자의 상한 검사도 같은 예외를 던지므로, 형식 검사의 메시지인지 길이로 구분한다.
+        listOf(over.toString(), "9".repeat(10_000)).forEach { text ->
+            val message = assertThrows<IllegalArgumentException> { Money.parse(Asset.ETH, text) }.message.orEmpty()
+            assertTrue(message.contains(text.length.toString()), "길이가 없는 메시지")
+            assertFalse(message.contains(text), "입력 전체가 담긴 메시지")
         }
     }
 
@@ -116,11 +139,13 @@ class MoneyTest {
         assertThrows<IllegalArgumentException> { eth("2") < krw("1") }
         assertThrows<IllegalArgumentException> { eth("0") + krw("0") }
         assertThrows<IllegalArgumentException> { listOf(eth("2"), krw("1")).sorted() }
+        assertThrows<IllegalArgumentException> { listOf(eth("2"), krw("1")).max() }
 
         assertThrows<IllegalArgumentException> { positiveEth("2") + positiveKrw("1") }
         assertThrows<IllegalArgumentException> { positiveEth("2") - positiveKrw("1") }
         assertThrows<IllegalArgumentException> { positiveEth("2") < positiveKrw("1") }
         assertThrows<IllegalArgumentException> { listOf(positiveEth("2"), positiveKrw("1")).sorted() }
+        assertThrows<IllegalArgumentException> { listOf(positiveEth("2"), positiveKrw("1")).max() }
     }
 
     @Test

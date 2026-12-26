@@ -26,4 +26,15 @@ class IdentifiersTest {
         assertThrows<IllegalArgumentException> { MemberId(0) }
         assertThrows<IllegalArgumentException> { PoolId(0) }
     }
+
+    @Test
+    fun `식별자는 1부터 허용한다`() {
+        assertEquals(1L, MemberId(1).value)
+        assertEquals(1L, PoolId(1).value)
+    }
+
+    @Test
+    fun `Epoch는 0보다 큰 값도 허용한다`() {
+        assertEquals(1L, Epoch(1).value)
+    }
 }

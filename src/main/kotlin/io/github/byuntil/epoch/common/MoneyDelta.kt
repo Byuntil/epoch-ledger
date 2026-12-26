@@ -14,7 +14,7 @@ data class MoneyDelta(val asset: Asset, val amount: BigInteger) {
     companion object {
         private val FORMAT = Regex("-?[1-9][0-9]{0,37}")
         fun parse(asset: Asset, text: String): MoneyDelta {
-            require(FORMAT.matches(text)) { "정해진 형식이 아닙니다 : $text" }
+            require(FORMAT.matches(text)) { "정해진 형식이 아닙니다 : ${text.length}" }
             return MoneyDelta(asset, text.toBigInteger())
         }
     }
