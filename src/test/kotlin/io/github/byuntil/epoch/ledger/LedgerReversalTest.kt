@@ -95,6 +95,23 @@ class LedgerReversalTest : PostingScenario() {
     }
 
     @Test
+    fun `A14 같은 키로 동시에 취소하면 한 번만 반영하고 같은 반대 전표를 돌려준다`() {
+        val wallet = account(AccountKind.ASSET_WALLET)
+        val available = account(AccountKind.LIABILITY_AVAILABLE)
+        val original = accepted(post(JournalKind.GRANT, wallet, available, eth(10)))
+
+        val requests = fixture.holdingBalanceLock(wallet) {
+            List(2) { async { reverse(original.journalId) } }.also { fixture.awaitBlocked(it) }
+        }
+        val (first, second) = requests.map { accepted(it.await()) }
+
+        assertEquals(first, second)
+        assertEquals(2, fixture.state().journals.size)
+        assertBalance(wallet, BigInteger.ZERO, 2)
+        assertBalance(available, BigInteger.ZERO, 2)
+    }
+
+    @Test
     fun `A14 같은 원전표를 다른 키로 동시에 취소하면 하나만 성공한다`() {
         val wallet = account(AccountKind.ASSET_WALLET, eth(10))
         val capital = account(AccountKind.EQUITY_CAPITAL, eth(10))

@@ -48,9 +48,9 @@ open class HookedLedgerRepository(jdbc: JdbcClient) : LedgerRepository(jdbc) {
         super.insertZeroBalance(accountId)
     }
 
-    override fun insertJournal(journal: NewJournal): Journal {
+    override fun insertJournal(journal: NewJournal): Journal? {
         fire(HookPoint.BEFORE_JOURNAL)
-        return super.insertJournal(journal).also { fire(HookPoint.AFTER_JOURNAL) }
+        return super.insertJournal(journal)?.also { fire(HookPoint.AFTER_JOURNAL) }
     }
 
     private fun fire(point: HookPoint) {

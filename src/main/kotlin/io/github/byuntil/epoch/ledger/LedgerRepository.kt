@@ -13,7 +13,6 @@ import java.sql.ResultSet
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
-/** 원장 테이블의 조회와 단순 삽입. 잔액 잠금과 갱신은 전기 경로에서 정한다. */
 @Repository
 class LedgerRepository(private val jdbc: JdbcClient) {
     fun findAccount(id: AccountId): Account? =
@@ -68,6 +67,34 @@ class LedgerRepository(private val jdbc: JdbcClient) {
             .param("account", accountId.value)
             .query { row, _ -> balance(row) }.optional().orElse(null)
 
+    /** 차변과 대변이 뒤바뀌어도 두 거래가 같은 순서로 잠금을 얻는다. */
+    fun lockBalances(debitId: AccountId, creditId: AccountId): Map<AccountId, Balance> =
+        jdbc.sql(
+            """
+            SELECT b.account_id, a.asset, b.amount, b.version
+            FROM balance b JOIN account a ON a.id = b.account_id
+            WHERE b.account_id IN (:debit, :credit)
+            ORDER BY b.account_id
+            FOR UPDATE OF b
+            """,
+        )
+            .param("debit", debitId.value).param("credit", creditId.value)
+            .query { row, _ -> balance(row) }.list().associateBy { it.accountId }
+
+    fun updateBalance(current: Balance, next: Money) {
+        val updated = jdbc.sql(
+            """
+            UPDATE balance
+            SET amount = :amount, version = version + 1, updated_at = clock_timestamp()
+            WHERE account_id = :account AND version = :version AND amount = :previous
+            """,
+        )
+            .param("amount", next.amount.toBigDecimal())
+            .param("account", current.accountId.value).param("version", current.version)
+            .param("previous", current.amount.amount.toBigDecimal()).update()
+        check(updated == 1) { "잠근 잔액을 갱신할 수 없다: ${current.accountId}" }
+    }
+
     fun findJournal(id: JournalId): Journal? =
         jdbc.sql("SELECT $JOURNAL_COLUMNS FROM journal WHERE id = :id")
             .param("id", id.value)
@@ -83,27 +110,28 @@ class LedgerRepository(private val jdbc: JdbcClient) {
             .param("original", originalId.value)
             .query { row, _ -> journal(row) }.optional().orElse(null)
 
-    fun nextGroupId(): Long =
-        jdbc.sql("SELECT nextval('journal_group_id_seq')").query(Long::class.java).single()
+    fun nextGroupId(): JournalGroupId =
+        JournalGroupId(jdbc.sql("SELECT nextval('journal_group_id_seq')").query(Long::class.java).single())
 
-    /** 제약을 어기면 예외가 나고 PostgreSQL이 현재 트랜잭션을 중단한다. */
-    fun insertJournal(journal: NewJournal): Journal =
+    /** 다른 요청이 같은 업무 키를 먼저 기록하면 트랜잭션을 유지한 채 null을 반환한다. */
+    fun insertJournal(journal: NewJournal): Journal? =
         jdbc.sql(
             """
             INSERT INTO journal (network, asset, business_key, group_id, kind, debit_id, credit_id, amount,
                                  occurred_at, reversal_of, source_ref)
             VALUES (:network, :asset, :key, :group, :kind, :debit, :credit, :amount,
                     :occurredAt, CAST(:reversalOf AS bigint), :sourceRef)
+            ON CONFLICT (network, business_key) DO NOTHING
             RETURNING $JOURNAL_COLUMNS
             """,
         )
             .param("network", journal.network.name).param("asset", journal.amount.asset.name)
-            .param("key", journal.businessKey).param("group", journal.groupId).param("kind", journal.kind.name)
+            .param("key", journal.businessKey).param("group", journal.groupId.value).param("kind", journal.kind.name)
             .param("debit", journal.debitId.value).param("credit", journal.creditId.value)
             .param("amount", journal.amount.amount.toBigDecimal())
             .param("occurredAt", journal.occurredAt.atOffset(ZoneOffset.UTC))
             .param("reversalOf", journal.reversalOf?.value).param("sourceRef", journal.sourceRef)
-            .query { row, _ -> journal(row) }.single()
+            .query { row, _ -> journal(row) }.optional().orElse(null)
 
     private fun account(row: ResultSet) = Account(
         id = AccountId(row.getLong("id")),
@@ -124,7 +152,7 @@ class LedgerRepository(private val jdbc: JdbcClient) {
         id = JournalId(row.getLong("id")),
         network = Network.valueOf(row.getString("network")),
         businessKey = row.getString("business_key"),
-        groupId = row.getLong("group_id"),
+        groupId = JournalGroupId(row.getLong("group_id")),
         kind = JournalKind.valueOf(row.getString("kind")),
         debitId = AccountId(row.getLong("debit_id")),
         creditId = AccountId(row.getLong("credit_id")),
@@ -143,6 +171,6 @@ class LedgerRepository(private val jdbc: JdbcClient) {
         const val ACCOUNT_COLUMNS = "id, network, asset, kind, member_id, pool_id"
         const val JOURNAL_COLUMNS =
             "id, network, asset, business_key, group_id, kind, debit_id, credit_id, amount, occurred_at, " +
-                "reversal_of, source_ref"
+                    "reversal_of, source_ref"
     }
 }
