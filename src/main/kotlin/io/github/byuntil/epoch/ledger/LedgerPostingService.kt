@@ -15,27 +15,25 @@ class LedgerPostingService(private val repository: LedgerRepository) {
 
     @Transactional(rollbackFor = [Exception::class])
     fun reverse(command: ReverseCommand): PostingResult {
-        repository.findJournal(command.network, command.businessKey)?.let { existing ->
-            return if (existing.reversalOf == command.originalId) {
-                PostingResult.AlreadyPosted(existing.id, existing.groupId)
-            } else {
-                PostingResult.KeyConflict
-            }
+        val existing = repository.findJournal(command.network, command.businessKey)
+        val original = repository.findJournal(command.originalId)
+        if (original == null || original.network != command.network || original.reversalOf != null) {
+            return if (existing != null) PostingResult.KeyConflict else PostingResult.InvalidReversal
         }
 
-        val original = repository.findJournal(command.originalId) ?: return PostingResult.InvalidReversal
-        if (original.network != command.network || original.reversalOf != null) {
-            return PostingResult.InvalidReversal
-        }
-        return applyPosting(reversalCommand(command, original), reversalOf = original.id)
+        val reversal = reversalCommand(command, original)
+        if (existing != null) return existing.resultFor(reversal, original.id)
+        return applyPosting(reversal, reversalOf = original.id)
     }
 
-    private fun existingResult(command: PostCommand, reversalOf: JournalId?): PostingResult? {
-        val journal = repository.findJournal(command.network, command.businessKey) ?: return null
-        val matches = journal.kind == command.kind &&
-                journal.debitId == command.debitId && journal.creditId == command.creditId &&
-                journal.amount == command.amount && journal.reversalOf == reversalOf
-        return if (matches) PostingResult.AlreadyPosted(journal.id, journal.groupId) else PostingResult.KeyConflict
+    private fun existingResult(command: PostCommand, reversalOf: JournalId?): PostingResult? =
+        repository.findJournal(command.network, command.businessKey)?.resultFor(command, reversalOf)
+
+    private fun Journal.resultFor(command: PostCommand, expectedReversalOf: JournalId?): PostingResult {
+        val matches = network == command.network && kind == command.kind &&
+            debitId == command.debitId && creditId == command.creditId &&
+            amount == command.amount && reversalOf == expectedReversalOf
+        return if (matches) PostingResult.AlreadyPosted(id, groupId) else PostingResult.KeyConflict
     }
 
     private fun applyPosting(command: PostCommand, reversalOf: JournalId?): PostingResult {

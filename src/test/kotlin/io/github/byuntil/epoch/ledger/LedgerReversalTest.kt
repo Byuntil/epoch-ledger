@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 import java.math.BigInteger
 
 class LedgerReversalTest : PostingScenario() {
@@ -89,6 +90,9 @@ class LedgerReversalTest : PostingScenario() {
 
         assertRejected(Rejection.KEY_CONFLICT, description = "같은 키, 다른 원전표") { reverse(second.journalId, "rev:1") }
         assertRejected(Rejection.KEY_CONFLICT, description = "일반 전표의 키") { reverse(second.journalId, "capital:1") }
+        assertRejected(Rejection.KEY_CONFLICT, description = "없는 원전표보다 사용 중인 키가 우선") {
+            reverse(JournalId(999_999), "rev:1")
+        }
         assertRejected(Rejection.KEY_CONFLICT, description = "반대 전표의 키") {
             post(JournalKind.CAPITAL, wallet, capital, eth(1), "rev:1")
         }
@@ -96,6 +100,25 @@ class LedgerReversalTest : PostingScenario() {
         assertRejected(Rejection.KEY_CONFLICT, Rejection.RULE_VIOLATION, description = "반대 전표를 흉내 낸 일반 전기") {
             post(JournalKind.REVERSAL, capital, wallet, eth(1), "rev:1")
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["금액", "종류", "계정 방향"])
+    fun `A14 같은 키의 반대 전표라도 원전표를 뒤집은 내용과 다르면 충돌이다`(difference: String) {
+        val wallet = account(AccountKind.ASSET_WALLET, eth(10))
+        val capital = account(AccountKind.EQUITY_CAPITAL, eth(10))
+        val original = accepted(post(JournalKind.CAPITAL, wallet, capital, eth(5)))
+        val sameDirection = difference == "계정 방향"
+        fixture.db.journal(
+            debitId = (if (sameDirection) wallet else capital).value,
+            creditId = (if (sameDirection) capital else wallet).value,
+            amount = (if (difference == "금액") BigInteger("9") else eth(5)).toString(),
+            businessKey = "rev:1",
+            kind = if (difference == "종류") "REV_EARN" else "REVERSAL",
+            reversalOf = original.journalId.value,
+        )
+
+        assertRejected(Rejection.KEY_CONFLICT, description = difference) { reverse(original.journalId) }
     }
 
     @Test
