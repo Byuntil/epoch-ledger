@@ -314,13 +314,17 @@ class LedgerSchemaTest @Autowired constructor(private val jdbc: JdbcClient) {
         val wallet = db.wallet()
         val capital = db.capital()
         val original = db.journal(wallet, capital)
-        db.journal(capital, wallet, reversalOf = original)
+        db.journal(capital, wallet, kind = "REVERSAL", reversalOf = original)
 
-        db.assertRejected("uq_journal_reversal_of") { db.journal(capital, wallet, reversalOf = original) }
-        db.assertRejected("fk_journal_reversal_of") { db.journal(capital, wallet, reversalOf = -1) }
+        db.assertRejected("uq_journal_reversal_of") {
+            db.journal(capital, wallet, kind = "REVERSAL", reversalOf = original)
+        }
+        db.assertRejected("fk_journal_reversal_of") {
+            db.journal(capital, wallet, kind = "REVERSAL", reversalOf = -1)
+        }
         db.assertRejected("ck_journal_not_self_reversal") {
             jdbc.sql("INSERT INTO journal (id, $JOURNAL_COLUMNS) OVERRIDING SYSTEM VALUE VALUES (-7, $JOURNAL_VALUES)")
-                .param("network", "SIM").param("asset", "ETH").param("key", "self").param("kind", "CAPITAL")
+                .param("network", "SIM").param("asset", "ETH").param("key", "self").param("kind", "REVERSAL")
                 .param("debit", wallet).param("credit", capital).param("amount", "1").param("reversal", -7L)
                 .update()
         }
@@ -330,7 +334,27 @@ class LedgerSchemaTest @Autowired constructor(private val jdbc: JdbcClient) {
     fun `A14 문서의 분개 종류를 모두 저장할 수 있다`() {
         val wallet = db.wallet()
         val capital = db.capital()
-        for (kind in JOURNAL_KINDS) assertDoesNotThrow({ db.journal(wallet, capital, kind = kind) }, kind)
+        for (kind in GENERAL_KINDS) assertDoesNotThrow({ db.journal(wallet, capital, kind = kind) }, kind)
+        for (kind in REVERSAL_KINDS) {
+            val original = db.journal(wallet, capital)
+            assertDoesNotThrow({ db.journal(capital, wallet, kind = kind, reversalOf = original) }, kind)
+        }
+    }
+
+    @Test
+    fun `M1-3 A3 반대 분개 종류만 원전표를 참조하고 반드시 참조한다`() {
+        val wallet = db.wallet()
+        val capital = db.capital()
+        val original = db.journal(wallet, capital)
+
+        for (kind in REVERSAL_KINDS) {
+            db.assertRejected("ck_journal_reversal_kind", "$kind 원전표 없음") { db.journal(capital, wallet, kind = kind) }
+        }
+        for (kind in GENERAL_KINDS) {
+            db.assertRejected("ck_journal_reversal_kind", "$kind 원전표 있음") {
+                db.journal(capital, wallet, kind = kind, reversalOf = original)
+            }
+        }
     }
 
     private fun riskBudget(
@@ -378,9 +402,11 @@ class LedgerSchemaTest @Autowired constructor(private val jdbc: JdbcClient) {
             "REVENUE_FEE" to AccountRule("CREDIT", Owner.HOUSE),
         )
 
-        val JOURNAL_KINDS = listOf(
+        val GENERAL_KINDS = listOf(
             "GRANT", "CAPITAL", "HOLD", "UNHOLD", "RESERVE", "UNRESERVE", "SEND", "CREDIT", "REWARD", "LOSS",
-            "QUARANTINE", "RECLASSIFY", "FEE", "EARN", "REV_EARN", "ADJ_EARN", "WITHDRAW", "RELEASE", "ADJ_RELEASE",
+            "QUARANTINE", "RECLASSIFY", "FEE", "EARN", "ADJ_EARN", "WITHDRAW", "RELEASE", "ADJ_RELEASE",
         )
+
+        val REVERSAL_KINDS = listOf("REV_EARN", "REVERSAL")
     }
 }
