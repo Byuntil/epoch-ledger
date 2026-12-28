@@ -1,6 +1,14 @@
 spring:
   application:
     name: epoch-ledger
+  # 앱은 테이블을 소유하지 않는 실행 계정으로, Flyway는 별도 마이그레이션 계정으로 연결한다.
+  datasource:
+    url: ${EPOCH_DB_URL:jdbc:postgresql://localhost:5432/epoch}
+    username: epoch_app
+    password: ${EPOCH_APP_PASSWORD:}
+  flyway:
+    user: ${EPOCH_MIGRATION_USER:epoch_migrator}
+    password: ${EPOCH_MIGRATION_PASSWORD:}
   jpa:
     open-in-view: false
     hibernate:
