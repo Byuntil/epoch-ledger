@@ -11,7 +11,6 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** 비교할 때 전표와 계정은 전체 행을, 잔액은 금액과 버전을 본다. */
 data class LedgerState(val accounts: List<String>, val balances: Map<Long, String>, val journals: List<String>)
 
 /** 관리자 연결로 데이터를 준비하고 커밋된 결과를 읽는다. 원장 제품 코드를 쓰지 않는다. */
@@ -117,7 +116,6 @@ class Pause {
         check(released.await(LedgerFixture.TIMEOUT_SECONDS, TimeUnit.SECONDS)) { "재개 신호가 오지 않았다" }
     }
 
-    /** [request]가 정지 지점에 올 때까지 기다린다. */
     fun awaitReached(request: CompletableFuture<*>) {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(LedgerFixture.TIMEOUT_SECONDS)
         while (!reached.await(10, TimeUnit.MILLISECONDS)) {

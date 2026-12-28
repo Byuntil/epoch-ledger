@@ -27,7 +27,7 @@ data class OpenAccountCommand(
             .ifEmpty { "HOUSE" }
 }
 
-/** 단건 전기 요청. 자산은 [amount]에 들어 있다. */
+/** 자산은 [amount]에 들어 있다. */
 data class PostCommand(
     val network: Network,
     val businessKey: String,

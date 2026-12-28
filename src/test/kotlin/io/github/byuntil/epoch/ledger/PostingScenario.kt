@@ -12,7 +12,6 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.math.BigInteger
 
-/** 전기와 반대 분개 통합 테스트의 공통 준비와 확인. */
 @SpringBootTest
 @Import(LedgerTestConfiguration::class)
 abstract class PostingScenario {
