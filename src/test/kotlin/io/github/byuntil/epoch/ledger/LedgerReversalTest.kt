@@ -92,6 +92,10 @@ class LedgerReversalTest : PostingScenario() {
         assertRejected(Rejection.KEY_CONFLICT, description = "반대 전표의 키") {
             post(JournalKind.CAPITAL, wallet, capital, eth(1), "rev:1")
         }
+        // 원전표 참조만 빼고 기존 반대 전표와 같은 요청이다.
+        assertRejected(Rejection.KEY_CONFLICT, Rejection.RULE_VIOLATION, description = "반대 전표를 흉내 낸 일반 전기") {
+            post(JournalKind.REVERSAL, capital, wallet, eth(1), "rev:1")
+        }
     }
 
     @Test
