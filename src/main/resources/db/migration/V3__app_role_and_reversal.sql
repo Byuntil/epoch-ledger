@@ -13,6 +13,8 @@ ALTER TABLE journal
 
 -- 묶음을 구분하는 번호다. 롤백된 번호는 비므로 연속성으로 누락을 판정하지 않는다.
 CREATE SEQUENCE journal_group_id_seq AS bigint;
+-- 이미 있는 전표의 번호를 다시 발급하지 않는다.
+SELECT setval('journal_group_id_seq', max(group_id)) FROM journal HAVING max(group_id) IS NOT NULL;
 
 -- 전표와 계정은 추가만 한다. balance의 UPDATE는 SELECT ... FOR UPDATE에도 필요하다.
 GRANT SELECT, INSERT ON account, journal TO epoch_app;

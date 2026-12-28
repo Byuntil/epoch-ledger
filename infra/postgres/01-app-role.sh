@@ -5,8 +5,10 @@
 set -eu
 : "${EPOCH_APP_PASSWORD:?EPOCH_APP_PASSWORD가 필요하다}"
 
-psql -v ON_ERROR_STOP=1 -v password="$EPOCH_APP_PASSWORD" \
+# 비밀번호를 명령행 인자로 넘기면 프로세스 목록에 보인다.
+psql -v ON_ERROR_STOP=1 \
     --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'SQL'
+\getenv password EPOCH_APP_PASSWORD
 CREATE ROLE epoch_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS
     PASSWORD :'password';
 SQL
