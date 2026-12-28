@@ -6,6 +6,7 @@ import io.github.byuntil.epoch.ledger.LedgerFixture.Companion.await
 import io.github.byuntil.epoch.ledger.LedgerFixture.Companion.eth
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
@@ -97,9 +98,20 @@ class LedgerReversalTest : PostingScenario() {
             post(JournalKind.CAPITAL, wallet, capital, eth(1), "rev:1")
         }
         // 원전표 참조만 빼고 기존 반대 전표와 같은 요청이다.
-        assertRejected(Rejection.KEY_CONFLICT, Rejection.RULE_VIOLATION, description = "반대 전표를 흉내 낸 일반 전기") {
+        assertRejected(Rejection.KEY_CONFLICT, description = "반대 전표를 흉내 낸 일반 전기") {
             post(JournalKind.REVERSAL, capital, wallet, eth(1), "rev:1")
         }
+    }
+
+    @Test
+    fun `A14 새 반대 분개와 재시도는 서로 다른 결과로 구분된다`() {
+        val original = accepted(
+            post(JournalKind.CAPITAL, account(AccountKind.ASSET_WALLET), account(AccountKind.EQUITY_CAPITAL), eth(1)),
+        )
+        val command = ReverseCommand(Network.SIM, "rev:1", original.journalId, LedgerFixture.OCCURRED_AT, "test")
+
+        assertTrue(service.reverse(command).isNew())
+        assertTrue(service.reverse(command).isRetry())
     }
 
     @ParameterizedTest

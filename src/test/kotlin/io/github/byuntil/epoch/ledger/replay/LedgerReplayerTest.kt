@@ -1,12 +1,21 @@
 package io.github.byuntil.epoch.ledger.replay
 
 import io.github.byuntil.epoch.AdminDatabase
+import io.github.byuntil.epoch.common.Network
 import io.github.byuntil.epoch.ledger.AccountId
 import io.github.byuntil.epoch.ledger.AccountKind
 import io.github.byuntil.epoch.ledger.CallerTransaction
+import io.github.byuntil.epoch.ledger.JournalKind
 import io.github.byuntil.epoch.ledger.LedgerFixture
+import io.github.byuntil.epoch.ledger.LedgerFixture.Companion.OCCURRED_AT
+import io.github.byuntil.epoch.ledger.LedgerFixture.Companion.async
+import io.github.byuntil.epoch.ledger.LedgerFixture.Companion.await
 import io.github.byuntil.epoch.ledger.LedgerFixture.Companion.eth
+import io.github.byuntil.epoch.ledger.LedgerFixture.Companion.money
+import io.github.byuntil.epoch.ledger.LedgerPostingService
 import io.github.byuntil.epoch.ledger.LedgerTestConfiguration
+import io.github.byuntil.epoch.ledger.PostCommand
+import io.github.byuntil.epoch.ledger.isNew
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -27,6 +36,7 @@ class LedgerReplayerTest @Autowired constructor(
     private val caller: CallerTransaction,
     private val admin: AdminDatabase,
     private val fixture: LedgerFixture,
+    private val service: LedgerPostingService,
 ) {
     private var wallet by Delegates.notNull<AccountId>()
     private var capital by Delegates.notNull<AccountId>()
@@ -100,6 +110,25 @@ class LedgerReplayerTest @Autowired constructor(
                     )
                 }
             }
+        }
+
+        val during = replayer.replay()
+        val after = replayer.replay()
+
+        assertTrue(during.consistent, "$during")
+        assertEquals(eth(15), during.debitTotal())
+        assertTrue(after.consistent, "$after")
+        assertEquals(eth(15) + BigInteger.ONE, after.debitTotal())
+    }
+
+    @Test
+    fun `A15 재생 도중 다른 연결이 정상 전기를 커밋해도 한 시점의 원장으로 판정한다`() {
+        val command = PostCommand(
+            Network.SIM, "concurrent", JournalKind.CAPITAL, wallet, capital, money(BigInteger.ONE), OCCURRED_AT, "test",
+        )
+        reader.runAfterFirstRead {
+            assertTrue(async { service.post(command) }.await().isNew())
+            assertEquals("${eth(15) + BigInteger.ONE} v1", fixture.state().balances[wallet.value])
         }
 
         val during = replayer.replay()

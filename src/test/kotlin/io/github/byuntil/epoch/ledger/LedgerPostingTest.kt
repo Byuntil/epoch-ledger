@@ -130,8 +130,7 @@ class LedgerPostingTest : PostingScenario() {
         val outcome = runCatching { post(JournalKind.GRANT, wallet, available, BigInteger.ONE) }
 
         val exception = outcome.exceptionOrNull()
-        assertTrue(exception !is NotImplementedError, "아직 구현되지 않았다")
-        assertTrue(exception != null || outcome.getOrNull() is Outcome.Rejected, "$outcome")
+        assertTrue(exception is IllegalArgumentException || outcome.getOrNull() is Outcome.Rejected, "$outcome")
         assertEquals(before, fixture.state())
     }
 
@@ -209,6 +208,16 @@ class LedgerPostingTest : PostingScenario() {
     }
 
     @Test
+    fun `A12 새 전기와 재시도는 서로 다른 결과로 구분된다`() {
+        val command = PostCommand(
+            Network.SIM, "key:1", JournalKind.HOLD, available(eth(10)), held(), money(eth(1)), OCCURRED_AT, "test",
+        )
+
+        assertTrue(service.post(command).isNew())
+        assertTrue(service.post(command).isRetry())
+    }
+
+    @Test
     fun `A12 발생 시각과 출처가 달라도 같은 요청이며 처음 값을 유지한다`() {
         val available = available(eth(10))
         val held = held()
@@ -249,8 +258,11 @@ class LedgerPostingTest : PostingScenario() {
         assertRejected(Rejection.KEY_CONFLICT, description = "금액") {
             post(JournalKind.EARN, undistributed, claim, eth(1) + BigInteger.ONE, "earn")
         }
-        assertRejected(Rejection.KEY_CONFLICT, Rejection.INVALID_ACCOUNTS, description = "자산") {
+        assertRejected(Rejection.KEY_CONFLICT, description = "자산") {
             post(JournalKind.EARN, undistributed, claim, eth(1), "earn", asset = Asset.KRW)
+        }
+        assertRejected(Rejection.KEY_CONFLICT, description = "없는 계정") {
+            post(JournalKind.EARN, undistributed, AccountId(999_999), eth(1), "earn")
         }
     }
 

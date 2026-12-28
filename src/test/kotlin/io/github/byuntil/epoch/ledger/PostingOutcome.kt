@@ -35,3 +35,7 @@ fun PostingResult.toOutcome(): Outcome = when (this) {
     PostingResult.KeyConflict -> Outcome.Rejected(Rejection.KEY_CONFLICT)
     PostingResult.InvalidReversal -> Outcome.Rejected(Rejection.INVALID_REVERSAL)
 }
+
+fun PostingResult.isNew(): Boolean = this is PostingResult.Posted
+
+fun PostingResult.isRetry(): Boolean = this is PostingResult.AlreadyPosted
